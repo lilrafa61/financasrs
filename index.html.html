@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Finanças S&R" />
+  <title>Controle Financeiro — Stephanie & Rafael</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { opacity: 0.6; }
+    .status-paid {
+      background-color: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border-color: color-mix(in srgb, var(--success) 35%, transparent);
+    }
+    .status-overdue {
+      background-color: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .status-pending {
+      background-color: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--muted-foreground);
+      border-color: var(--border);
+    }
+    .row-paid {
+      background-color: color-mix(in srgb, var(--success) 5%, transparent);
+    }
+    .row-overdue {
+      background-color: color-mix(in srgb, var(--error) 6%, transparent);
+    }
+    .badge-ste {
+      background-color: color-mix(in srgb, var(--chart-1) 16%, transparent);
+      color: var(--chart-1);
+    }
+    .badge-rafa {
+      background-color: color-mix(in srgb, var(--chart-2) 16%, transparent);
+      color: var(--chart-2);
+    }
+    .badge-dividido {
+      background-color: color-mix(in srgb, var(--chart-3) 16%, transparent);
+      color: var(--chart-3);
+    }
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Top Navigation & Month Selector -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm shrink-0">
+          S&amp;R
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">Finanças — Stephanie &amp; Rafael</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">Gestão mensal de contas, cartões, empréstimos e fluxo por pessoa</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Month/Year Navigation -->
+        <div class="flex items-center bg-[var(--background)] border border-[var(--border)] rounded-lg p-1">
+          <button id="btn-prev-month" type="button" title="Mês anterior"
+            class="px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-[var(--card)] transition cursor-pointer">
+            &#9664;
+          </button>
+          <select id="select-month" aria-label="Mês"
+            class="bg-transparent text-xs sm:text-sm font-semibold px-2 py-1 focus:outline-none cursor-pointer">
+          </select>
+          <select id="select-year" aria-label="Ano"
+            class="bg-transparent text-xs sm:text-sm font-semibold px-1.5 py-1 focus:outline-none cursor-pointer tabular-nums">
+          </select>
+          <button id="btn-next-month" type="button" title="Próximo mês"
+            class="px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-[var(--card)] transition cursor-pointer">
+            &#9654;
+          </button>
+        </div>
+
+        <button id="btn-rollover" type="button"
+          class="px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer flex items-center gap-1.5">
+          <span>&#8635;</span>
+          <span>Gerar próximo mês</span>
+        </button>
+
+        <button id="btn-add-expense-top" type="button"
+          class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-semibold hover:bg-[var(--card)] transition cursor-pointer">
+          + Nova Despesa
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Total de Entradas</span>
+          <span class="text-xs font-semibold text-[var(--success)]">Receitas</span>
+        </div>
+        <div id="card-total-income" class="text-xl sm:text-2xl font-bold tabular-nums mt-1.5">R$ 0,00</div>
+        <div id="card-income-detail" class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">Salários + Extras</div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Total de Saídas</span>
+          <span id="card-paid-ratio" class="text-xs font-medium text-[var(--muted-foreground)] tabular-nums">0% pago</span>
+        </div>
+        <div id="card-total-expense" class="text-xl sm:text-2xl font-bold tabular-nums mt-1.5">R$ 0,00</div>
+        <div class="w-full h-1.5 bg-[var(--background)] rounded-full overflow-hidden mt-2 border border-[var(--border)]">
+          <div id="card-paid-bar" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Saldo Restante</span>
+          <span id="card-balance-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full border">Positivo</span>
+        </div>
+        <div id="card-balance" class="text-xl sm:text-2xl font-bold tabular-nums mt-1.5">R$ 0,00</div>
+        <div id="card-pending-amount" class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">Falta pagar: R$ 0,00</div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Status das Contas</span>
+          <span id="card-overdue-badge" class="text-xs font-semibold text-[var(--error)]">0 atrasadas</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-2 text-center">
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-1">
+            <div id="stat-paid-count" class="text-base font-bold tabular-nums text-[var(--success)]">0</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Pagas</div>
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-1">
+            <div id="stat-pending-count" class="text-base font-bold tabular-nums">0</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Pendentes</div>
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-1">
+            <div id="stat-overdue-count" class="text-base font-bold tabular-nums text-[var(--error)]">0</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Atrasadas</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Income Panel & Person/Account Breakdown -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Painel de Entradas -->
+      <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Painel de Entradas (Receitas)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Edite os salários e adicione receitas extras do mês</p>
+          </div>
+          <button id="btn-add-extra-income" type="button"
+            class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:opacity-80 transition cursor-pointer shrink-0">
+            + Entrada Extra
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+            <span class="text-xs font-medium text-[var(--muted-foreground)] flex items-center justify-between">
+              <span>Salário Stephanie</span>
+              <span class="badge-ste text-xs font-semibold px-1.5 py-0.5 rounded">Ste</span>
+            </span>
+            <div class="flex items-center gap-1.5 mt-1.5">
+              <span class="text-xs text-[var(--muted-foreground)]">R$</span>
+              <input id="input-salary-ste" type="number" step="0.01" min="0"
+                class="w-full bg-transparent text-base font-semibold tabular-nums focus:outline-none" />
+            </div>
+          </label>
+
+          <label class="block bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+            <span class="text-xs font-medium text-[var(--muted-foreground)] flex items-center justify-between">
+              <span>Salário Rafael</span>
+              <span class="badge-rafa text-xs font-semibold px-1.5 py-0.5 rounded">Rafa</span>
+            </span>
+            <div class="flex items-center gap-1.5 mt-1.5">
+              <span class="text-xs text-[var(--muted-foreground)]">R$</span>
+              <input id="input-salary-rafa" type="number" step="0.01" min="0"
+                class="w-full bg-transparent text-base font-semibold tabular-nums focus:outline-none" />
+            </div>
+          </label>
+        </div>
+
+        <!-- Entradas Extras List -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span class="font-medium">Entradas Extras</span>
+            <span id="extra-income-total" class="font-semibold tabular-nums">R$ 0,00</span>
+          </div>
+          <div id="extra-incomes-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Visão por Pessoa / Conta -->
+      <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Visão por Pessoa / Conta</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Despesas marcadas como "Dividido" são rateadas 50/50</p>
+          </div>
+          <span class="text-xs text-[var(--muted-foreground)]">Saldo livre individual</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Stephanie -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold">Stephanie</span>
+              <span class="badge-ste text-xs font-semibold px-2 py-0.5 rounded-full">Conta Ste</span>
+            </div>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Entradas:</span>
+                <span id="person-ste-income" class="font-medium tabular-nums">R$ 0,00</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Despesas alocadas:</span>
+                <span id="person-ste-expense" class="font-medium tabular-nums">R$ 0,00</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Já pago:</span>
+                <span id="person-ste-paid" class="font-medium tabular-nums text-[var(--success)]">R$ 0,00</span>
+              </div>
+              <div class="pt-2 mt-1 border-t border-[var(--border)] flex justify-between items-baseline">
+                <span class="font-semibold">Saldo livre:</span>
+                <span id="person-ste-free" class="text-sm font-bold tabular-nums">R$ 0,00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rafael -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold">Rafael</span>
+              <span class="badge-rafa text-xs font-semibold px-2 py-0.5 rounded-full">Conta Rafa</span>
+            </div>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Entradas:</span>
+                <span id="person-rafa-income" class="font-medium tabular-nums">R$ 0,00</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Despesas alocadas:</span>
+                <span id="person-rafa-expense" class="font-medium tabular-nums">R$ 0,00</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Já pago:</span>
+                <span id="person-rafa-paid" class="font-medium tabular-nums text-[var(--success)]">R$ 0,00</span>
+              </div>
+              <div class="pt-2 mt-1 border-t border-[var(--border)] flex justify-between items-baseline">
+                <span class="font-semibold">Saldo livre:</span>
+                <span id="person-rafa-free" class="text-sm font-bold tabular-nums">R$ 0,00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Distribution Bar -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+            <span id="split-ste-label">Ste: 0%</span>
+            <span id="split-rafa-label">Rafa: 0%</span>
+          </div>
+          <div class="w-full h-2 bg-[var(--background)] rounded-full overflow-hidden flex border border-[var(--border)]">
+            <div id="split-ste-bar" class="h-full transition-all duration-300" style="width: 50%; background-color: var(--chart-1);"></div>
+            <div id="split-rafa-bar" class="h-full transition-all duration-300" style="width: 50%; background-color: var(--chart-2);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters & Sorting Bar -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <input id="filter-search" type="text" placeholder="Buscar conta, cartão ou banco..."
+            class="w-full sm:w-56 px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+
+          <select id="filter-status" aria-label="Filtrar por status"
+            class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs cursor-pointer focus:outline-none">
+            <option value="all">Status: Todos</option>
+            <option value="unpaid">Falta Pagar (Pend. + Atras.)</option>
+            <option value="pending">Apenas Pendentes</option>
+            <option value="overdue">Apenas Atrasadas</option>
+            <option value="paid">Apenas Pagas (OK)</option>
+          </select>
+
+          <select id="filter-owner" aria-label="Filtrar por conta de saída"
+            class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs cursor-pointer focus:outline-none">
+            <option value="all">Conta: Todas</option>
+            <option value="Ste">Apenas Ste</option>
+            <option value="Rafa">Apenas Rafa</option>
+            <option value="Dividido">Apenas Dividido</option>
+          </select>
+
+          <select id="sort-by" aria-label="Ordenar por"
+            class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs cursor-pointer focus:outline-none">
+            <option value="dueDay-asc">Ordenar: Vencimento (1 → 31)</option>
+            <option value="dueDay-desc">Ordenar: Vencimento (31 → 1)</option>
+            <option value="amount-desc">Ordenar: Maior valor</option>
+            <option value="amount-asc">Ordenar: Menor valor</option>
+            <option value="name-asc">Ordenar: Nome (A → Z)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-clear-filters" type="button"
+            class="px-2.5 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer hidden">
+            Limpar filtros
+          </button>
+          <button id="btn-export-json" type="button" title="Exportar backup JSON"
+            class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs hover:opacity-80 cursor-pointer">
+            Backup
+          </button>
+          <button id="btn-import-json" type="button" title="Importar backup JSON"
+            class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs hover:opacity-80 cursor-pointer">
+            Importar
+          </button>
+          <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+          <button id="btn-reset-demo" type="button" title="Restaurar dados de exemplo"
+            class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Resetar
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Expense Categories Container -->
+    <main id="categories-container" class="space-y-4"></main>
+
+  </div>
+
+  <!-- Modal: Add / Edit Expense -->
+  <div id="modal-expense" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-expense-title" class="text-base font-semibold">Nova Despesa</h3>
+        <button type="button" data-close-modal="modal-expense" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">&#10005;</button>
+      </div>
+
+      <form id="form-expense" class="space-y-3.5">
+        <input type="hidden" id="exp-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block space-y-1 sm:col-span-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Nome da conta / cartão *</span>
+            <input id="exp-name" type="text" required placeholder="Ex: Nubank, Aluguel, Luz..."
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Categoria *</span>
+            <select id="exp-category" required
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none">
+              <option value="cartoes">1. Cartões de Crédito</option>
+              <option value="fixas">2. Contas Fixas</option>
+              <option value="emprestimos">3. Empréstimos</option>
+              <option value="volateis">4. Fixas Voláteis</option>
+            </select>
+          </label>
+
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Valor atual (R$) *</span>
+            <input id="exp-amount" type="number" step="0.01" min="0" required placeholder="0,00"
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Dia do vencimento (1–31) *</span>
+            <input id="exp-due-day" type="number" min="1" max="31" required placeholder="15"
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Responsável / De onde sai *</span>
+            <select id="exp-owner" required
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none">
+              <option value="Ste">Stephanie (Ste)</option>
+              <option value="Rafa">Rafael (Rafa)</option>
+              <option value="Dividido">Dividido (50/50)</option>
+            </select>
+          </label>
+
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Banco / Conta específica (opcional)</span>
+            <input id="exp-bank" type="text" placeholder="Ex: Itaú, Nubank, Inter..."
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Status</span>
+            <select id="exp-status"
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none">
+              <option value="pending">Pendente (automático p/ atrasado)</option>
+              <option value="paid">OK / Pago</option>
+              <option value="overdue">Atrasado (manual)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Loan Installments Section -->
+        <div id="exp-loan-fields" class="hidden grid-cols-2 gap-3 p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Parcela atual</span>
+            <input id="exp-inst-current" type="number" min="1" placeholder="3"
+              class="w-full px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs sm:text-sm tabular-nums focus:outline-none" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Total de parcelas</span>
+            <input id="exp-inst-total" type="number" min="1" placeholder="9"
+              class="w-full px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs sm:text-sm tabular-nums focus:outline-none" />
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" data-close-modal="modal-expense"
+            class="px-3.5 py-2 rounded-lg border border-[var(--border)] text-xs font-medium cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+            Salvar Despesa
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Extra Income -->
+  <div id="modal-income" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">Nova Entrada Extra</h3>
+        <button type="button" data-close-modal="modal-income" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">&#10005;</button>
+      </div>
+
+      <form id="form-income" class="space-y-3.5">
+        <label class="block space-y-1">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Descrição *</span>
+          <input id="inc-desc" type="text" required placeholder="Ex: Freelance, Reembolso, 13º..."
+            class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none focus:border-[var(--primary)]" />
+        </label>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Valor (R$) *</span>
+            <input id="inc-amount" type="number" step="0.01" min="0.01" required placeholder="0,00"
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Conta de destino</span>
+            <select id="inc-owner"
+              class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none">
+              <option value="Ste">Stephanie (Ste)</option>
+              <option value="Rafa">Rafael (Rafa)</option>
+              <option value="Dividido">Dividido (50/50)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" data-close-modal="modal-income"
+            class="px-3.5 py-2 rounded-lg border border-[var(--border)] text-xs font-medium cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+            Adicionar Entrada
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Rollover (Gerar próximo mês) -->
+  <div id="modal-rollover" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">Gerar Próximo Mês</h3>
+        <button type="button" data-close-modal="modal-rollover" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">&#10005;</button>
+      </div>
+
+      <p id="rollover-desc" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+
+      <div class="space-y-2.5 bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 text-xs">
+        <label class="flex items-center gap-2.5 cursor-pointer">
+          <input id="opt-copy-salaries" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>Copiar salários de Stephanie e Rafael</span>
+        </label>
+        <label class="flex items-center gap-2.5 cursor-pointer">
+          <input id="opt-copy-fixas" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>Copiar <strong>Contas Fixas</strong> com os mesmos valores</span>
+        </label>
+        <label class="flex items-center gap-2.5 cursor-pointer">
+          <input id="opt-copy-emprestimos" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>Copiar <strong>Empréstimos</strong> avançando a parcela (+1)</span>
+        </label>
+        <label class="flex items-center gap-2.5 cursor-pointer">
+          <input id="opt-copy-volateis" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>Copiar <strong>Fixas Voláteis</strong></span>
+        </label>
+        <div class="pl-6 flex items-center gap-4 text-[var(--muted-foreground)]">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="volatile-mode" value="keep" checked class="accent-[var(--primary)]" />
+            <span>Manter valor anterior</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="volatile-mode" value="zero" class="accent-[var(--primary)]" />
+            <span>Zerar valores</span>
+          </label>
+        </div>
+        <label class="flex items-center gap-2.5 cursor-pointer">
+          <input id="opt-copy-cartoes" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>Copiar nomes dos <strong>Cartões de Crédito</strong> (fatura zerada)</span>
+        </label>
+      </div>
+
+      <div id="rollover-warning" class="hidden text-xs p-2.5 rounded-lg status-overdue border">
+        Atenção: o próximo mês já possui dados cadastrados. Confirmar irá substituir as despesas geradas.
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <button type="button" data-close-modal="modal-rollover"
+          class="px-3.5 py-2 rounded-lg border border-[var(--border)] text-xs font-medium cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-confirm-rollover" type="button"
+          class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          Confirmar e Avançar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    const STORAGE_KEY = 'financas_ste_rafa_v1';
+    const MONTHS = [
+      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ];
+    const CATEGORIES = [
+      { id: 'cartoes', title: '1. Cartões de Crédito', subtitle: 'Faturas mensais dos cartões' },
+      { id: 'fixas', title: '2. Contas Fixas', subtitle: 'Despesas recorrentes de valor fixo' },
+      { id: 'emprestimos', title: '3. Empréstimos', subtitle: 'Financiamentos com controle de parcelas' },
+      { id: 'volateis', title: '4. Fixas Voláteis', subtitle: 'Contas recorrentes que variam todo mês' }
+    ];
+
+    const today = new Date();
+    let currentYear = today.getFullYear();
+    let currentMonth = today.getMonth(); // 0-11
+
+    let state = {
+      months: {} // key: "YYYY-MM"
+    };
+
+    const filters = {
+      search: '',
+      status: 'all',
+      owner: 'all',
+      sortBy: 'dueDay-asc'
+    };
+
+    function monthKey(year, month) {
+      return `${year}-${String(month + 1).padStart(2, '0')}`;
+    }
+
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+
+    function formatBRL(val) {
+      const n = Number(val) || 0;
+      return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function createDemoMonth(year, month) {
+      const d = today.getDate();
+      const isCurrent = year === today.getFullYear() && month === today.getMonth();
+      return {
+        salarySte: 5800,
+        salaryRafa: 6500,
+        extraIncomes: [
+          { id: uid(), desc: 'Reembolso / Freelance', amount: 650, owner: 'Rafa' }
+        ],
+        expenses: [
+          // Cartões
+          { id: uid(), name: 'Nubank', category: 'cartoes', amount: 1240.50, dueDay: 10, owner: 'Ste', bank: 'Nubank', status: isCurrent && d >= 10 ? 'paid' : 'pending' },
+          { id: uid(), name: 'Itaú Rafa', category: 'cartoes', amount: 1580.00, dueDay: 15, owner: 'Rafa', bank: 'Itaú', status: 'pending' },
+          { id: uid(), name: 'Azul', category: 'cartoes', amount: 690.00, dueDay: 18, owner: 'Dividido', bank: 'Itaú', status: 'pending' },
+          { id: uid(), name: 'Uniclass', category: 'cartoes', amount: 420.00, dueDay: 20, owner: 'Ste', bank: 'Itaú', status: 'pending' },
+          { id: uid(), name: 'Renner / Riachuelo', category: 'cartoes', amount: 215.90, dueDay: 12, owner: 'Ste', bank: 'Nubank', status: 'pending' },
+          // Contas Fixas
+          { id: uid(), name: 'Aluguel', category: 'fixas', amount: 2400.00, dueDay: 5, owner: 'Dividido', bank: 'Itaú', status: 'paid' },
+          { id: uid(), name: 'IPTU', category: 'fixas', amount: 185.00, dueDay: 10, owner: 'Dividido', bank: 'Itaú', status: 'paid' },
+          { id: uid(), name: 'Convênio Médico', category: 'fixas', amount: 680.00, dueDay: 15, owner: 'Rafa', bank: 'Itaú', status: 'pending' },
+          { id: uid(), name: 'Terapia', category: 'fixas', amount: 480.00, dueDay: 13, owner: 'Ste', bank: 'Nubank', status: 'pending' },
+          { id: uid(), name: 'Vivo Fibra + Celular', category: 'fixas', amount: 219.90, dueDay: 22, owner: 'Rafa', bank: 'Itaú', status: 'pending' },
+          { id: uid(), name: 'Pós-graduação', category: 'fixas', amount: 520.00, dueDay: 8, owner: 'Ste', bank: 'Nubank', status: isCurrent && d > 8 ? 'pending' : 'paid' },
+          // Empréstimos
+          { id: uid(), name: 'Financiamento Carro', category: 'emprestimos', amount: 1150.00, dueDay: 15, owner: 'Dividido', bank: 'Itaú', status: 'pending', instCurrent: 14, instTotal: 36 },
+          { id: uid(), name: 'Empréstimo Reforma', category: 'emprestimos', amount: 450.00, dueDay: 23, owner: 'Rafa', bank: 'Nubank', status: 'pending', instCurrent: 3, instTotal: 9 },
+          // Fixas Voláteis
+          { id: uid(), name: 'Luz (Energia)', category: 'volateis', amount: 235.40, dueDay: 14, owner: 'Dividido', bank: 'Itaú', status: 'pending' },
+          { id: uid(), name: 'Água', category: 'volateis', amount: 98.00, dueDay: 16, owner: 'Dividido', bank: 'Nubank', status: 'pending' },
+          { id: uid(), name: 'Mercado', category: 'volateis', amount: 1350.00, dueDay: 25, owner: 'Dividido', bank: 'Noh', status: 'pending' }
+        ]
+      };
+    }
+
+    function createEmptyMonth() {
+      return {
+        salarySte: 0,
+        salaryRafa: 0,
+        extraIncomes: [],
+        expenses: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.months) {
+            state = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      const key = monthKey(currentYear, currentMonth);
+      state = { months: { [key]: createDemoMonth(currentYear, currentMonth) } };
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getMonthData(year = currentYear, month = currentMonth) {
+      const key = monthKey(year, month);
+      if (!state.months[key]) {
+        state.months[key] = createEmptyMonth();
+      }
+      return state.months[key];
+    }
+
+    // Effective status: automatic overdue detection if past due date and not paid
+    function getEffectiveStatus(exp, year = currentYear, month = currentMonth) {
+      if (exp.status === 'paid') return 'paid';
+      if (exp.status === 'overdue') return 'overdue';
+      const nowY = today.getFullYear();
+      const nowM = today.getMonth();
+      const nowD = today.getDate();
+      if (year < nowY) return 'overdue';
+      if (year === nowY && month < nowM) return 'overdue';
+      if (year === nowY && month === nowM && Number(exp.dueDay) < nowD) return 'overdue';
+      return 'pending';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('opacity-0'), 2400);
+    }
+
+    function initMonthSelectors() {
+      const mSel = document.getElementById('select-month');
+      const ySel = document.getElementById('select-year');
+      mSel.innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+      const startY = today.getFullYear() - 3;
+      const endY = today.getFullYear() + 5;
+      let yHtml = '';
+      for (let y = startY; y <= endY; y++) {
+        yHtml += `<option value="${y}">${y}</option>`;
+      }
+      ySel.innerHTML = yHtml;
+      mSel.value = String(currentMonth);
+      ySel.value = String(currentYear);
+    }
+
+    function renderAll() {
+      const data = getMonthData();
+      document.getElementById('select-month').value = String(currentMonth);
+      document.getElementById('select-year').value = String(currentYear);
+
+      // Update salary inputs without clobbering active typing
+      const steInput = document.getElementById('input-salary-ste');
+      const rafaInput = document.getElementById('input-salary-rafa');
+      if (document.activeElement !== steInput) steInput.value = data.salarySte || '';
+      if (document.activeElement !== rafaInput) rafaInput.value = data.salaryRafa || '';
+
+      renderExtraIncomes(data);
+      renderSummaries(data);
+      renderCategories(data);
+
+      const hasFilters = filters.search || filters.status !== 'all' || filters.owner !== 'all';
+      document.getElementById('btn-clear-filters').classList.toggle('hidden', !hasFilters);
+    }
+
+    function renderExtraIncomes(data) {
+      const list = document.getElementById('extra-incomes-list');
+      const totalExtra = data.extraIncomes.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+      document.getElementById('extra-income-total').textContent = formatBRL(totalExtra);
+
+      if (!data.extraIncomes.length) {
+        list.innerHTML = `<div class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] border border-dashed border-[var(--border)] rounded-lg px-3 py-2">Nenhuma entrada extra neste mês.</div>`;
+        return;
+      }
+
+      list.innerHTML = data.extraIncomes.map(item => {
+        const badgeClass = item.owner === 'Ste' ? 'badge-ste' : item.owner === 'Rafa' ? 'badge-rafa' : 'badge-dividido';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="${badgeClass} font-semibold px-1.5 py-0.5 rounded shrink-0">${item.owner}</span>
+              <span class="truncate font-medium">${escapeHtml(item.desc)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-semibold tabular-nums text-[var(--success)]">+ ${formatBRL(item.amount)}</span>
+              <button type="button" data-delete-income="${item.id}" title="Remover"
+                class="text-[var(--muted-foreground)] hover:text-[var(--error)] px-1 cursor-pointer">&#10005;</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSummaries(data) {
+      const salSte = Number(data.salarySte) || 0;
+      const salRafa = Number(data.salaryRafa) || 0;
+      let extraSte = 0, extraRafa = 0;
+      data.extraIncomes.forEach(i => {
+        const v = Number(i.amount) || 0;
+        if (i.owner === 'Ste') extraSte += v;
+        else if (i.owner === 'Rafa') extraRafa += v;
+        else { extraSte += v / 2; extraRafa += v / 2; }
+      });
+
+      const incomeSte = salSte + extraSte;
+      const incomeRafa = salRafa + extraRafa;
+      const totalIncome = incomeSte + incomeRafa;
+
+      let totalExpense = 0;
+      let totalPaid = 0;
+      let steExpense = 0, rafaExpense = 0;
+      let stePaid = 0, rafaPaid = 0;
+      let paidCount = 0, pendingCount = 0, overdueCount = 0;
+
+      data.expenses.forEach(exp => {
+        const v = Number(exp.amount) || 0;
+        const st = getEffectiveStatus(exp);
+        totalExpense += v;
+        if (st === 'paid') { paidCount++; totalPaid += v; }
+        else if (st === 'overdue') { overdueCount++; }
+        else { pendingCount++; }
+
+        if (exp.owner === 'Ste') {
+          steExpense += v;
+          if (st === 'paid') stePaid += v;
+        } else if (exp.owner === 'Rafa') {
+          rafaExpense += v;
+          if (st === 'paid') rafaPaid += v;
+        } else {
+          steExpense += v / 2;
+          rafaExpense += v / 2;
+          if (st === 'paid') { stePaid += v / 2; rafaPaid += v / 2; }
+        }
+      });
+
+      const balance = totalIncome - totalExpense;
+      const pendingAmount = Math.max(0, totalExpense - totalPaid);
+      const paidPct = totalExpense > 0 ? Math.round((totalPaid / totalExpense) * 100) : 0;
+
+      document.getElementById('card-total-income').textContent = formatBRL(totalIncome);
+      document.getElementById('card-income-detail').textContent = `Ste ${formatBRL(incomeSte)} • Rafa ${formatBRL(incomeRafa)}`;
+
+      document.getElementById('card-total-expense').textContent = formatBRL(totalExpense);
+      document.getElementById('card-paid-ratio').textContent = `${paidPct}% pago`;
+      document.getElementById('card-paid-bar').style.width = `${paidPct}%`;
+
+      const balEl = document.getElementById('card-balance');
+      balEl.textContent = formatBRL(balance);
+      balEl.style.color = balance >= 0 ? 'var(--success)' : 'var(--error)';
+
+      const balBadge = document.getElementById('card-balance-badge');
+      balBadge.textContent = balance >= 0 ? 'Positivo' : 'Negativo';
+      balBadge.className = `text-xs font-semibold px-2 py-0.5 rounded-full border ${balance >= 0 ? 'status-paid' : 'status-overdue'}`;
+
+      document.getElementById('card-pending-amount').textContent = `Falta pagar: ${formatBRL(pendingAmount)}`;
+
+      document.getElementById('stat-paid-count').textContent = paidCount;
+      document.getElementById('stat-pending-count').textContent = pendingCount;
+      document.getElementById('stat-overdue-count').textContent = overdueCount;
+      document.getElementById('card-overdue-badge').textContent = overdueCount === 1 ? '1 atrasada' : `${overdueCount} atrasadas`;
+
+      // Person breakdown
+      const steFree = incomeSte - steExpense;
+      const rafaFree = incomeRafa - rafaExpense;
+
+      document.getElementById('person-ste-income').textContent = formatBRL(incomeSte);
+      document.getElementById('person-ste-expense').textContent = formatBRL(steExpense);
+      document.getElementById('person-ste-paid').textContent = formatBRL(stePaid);
+      const steFreeEl = document.getElementById('person-ste-free');
+      steFreeEl.textContent = formatBRL(steFree);
+      steFreeEl.style.color = steFree >= 0 ? 'var(--success)' : 'var(--error)';
+
+      document.getElementById('person-rafa-income').textContent = formatBRL(incomeRafa);
+      document.getElementById('person-rafa-expense').textContent = formatBRL(rafaExpense);
+      document.getElementById('person-rafa-paid').textContent = formatBRL(rafaPaid);
+      const rafaFreeEl = document.getElementById('person-rafa-free');
+      rafaFreeEl.textContent = formatBRL(rafaFree);
+      rafaFreeEl.style.color = rafaFree >= 0 ? 'var(--success)' : 'var(--error)';
+
+      const stePct = totalExpense > 0 ? Math.round((steExpense / totalExpense) * 100) : 50;
+      const rafaPct = totalExpense > 0 ? 100 - stePct : 50;
+      document.getElementById('split-ste-label').textContent = `Ste: ${stePct}% (${formatBRL(steExpense)})`;
+      document.getElementById('split-rafa-label').textContent = `Rafa: ${rafaPct}% (${formatBRL(rafaExpense)})`;
+      document.getElementById('split-ste-bar').style.width = `${stePct}%`;
+      document.getElementById('split-rafa-bar').style.width = `${rafaPct}%`;
+    }
+
+    function filterAndSortExpenses(expenses) {
+      const q = filters.search.trim().toLowerCase();
+      let list = expenses.filter(exp => {
+        if (q) {
+          const hay = `${exp.name} ${exp.bank || ''} ${exp.owner}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        const st = getEffectiveStatus(exp);
+        if (filters.status === 'paid' && st !== 'paid') return false;
+        if (filters.status === 'pending' && st !== 'pending') return false;
+        if (filters.status === 'overdue' && st !== 'overdue') return false;
+        if (filters.status === 'unpaid' && st === 'paid') return false;
+        if (filters.owner !== 'all' && exp.owner !== filters.owner) return false;
+        return true;
+      });
+
+      const [field, dir] = filters.sortBy.split('-');
+      list.sort((a, b) => {
+        let cmp = 0;
+        if (field === 'dueDay') cmp = (Number(a.dueDay) || 0) - (Number(b.dueDay) || 0);
+        else if (field === 'amount') cmp = (Number(a.amount) || 0) - (Number(b.amount) || 0);
+        else if (field === 'name') cmp = (a.name || '').localeCompare(b.name || '', 'pt-BR');
+        return dir === 'desc' ? -cmp : cmp;
+      });
+      return list;
+    }
+
+    function renderCategories(data) {
+      const container = document.getElementById('categories-container');
+      const mShort = MONTHS[currentMonth].slice(0, 3);
+
+      container.innerHTML = CATEGORIES.map(cat => {
+        const allInCat = data.expenses.filter(e => e.category === cat.id);
+        const visible = filterAndSortExpenses(allInCat);
+        const subtotal = allInCat.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+        const visibleSubtotal = visible.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+        const isFiltered = visible.length !== allInCat.length;
+
+        const rowsHtml = visible.length === 0
+          ? `<div class="px-4 py-6 text-center text-xs text-[var(--muted-foreground)]">
+               ${allInCat.length === 0 ? 'Nenhuma conta cadastrada nesta categoria.' : 'Nenhuma conta corresponde aos filtros atuais.'}
+             </div>`
+          : `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[680px]">
+                <thead>
+                  <tr class="border-b border-[var(--border)] text-xs text-[var(--muted-foreground)] bg-[var(--background)]">
+                    <th class="py-2.5 pl-4 pr-2 w-10 font-medium">OK</th>
+                    <th class="py-2.5 px-2 font-medium">Conta / Cartão</th>
+                    <th class="py-2.5 px-2 font-medium w-28">Vencimento</th>
+                    <th class="py-2.5 px-2 font-medium w-40">Responsável / Banco</th>
+                    <th class="py-2.5 px-2 font-medium w-32">Status</th>
+                    <th class="py-2.5 px-2 font-medium text-right w-36">Valor (R$)</th>
+                    <th class="py-2.5 pl-2 pr-4 font-medium text-right w-24">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)] text-xs sm:text-sm">
+                  ${visible.map(exp => {
+                    const effStatus = getEffectiveStatus(exp);
+                    const isPaid = effStatus === 'paid';
+                    const isOverdue = effStatus === 'overdue';
+                    const rowClass = isPaid ? 'row-paid' : isOverdue ? 'row-overdue' : '';
+                    const statusClass = isPaid ? 'status-paid' : isOverdue ? 'status-overdue' : 'status-pending';
+                    const statusLabel = isPaid ? 'OK / Pago' : isOverdue ? 'Atrasado' : 'Pendente';
+                    const ownerClass = exp.owner === 'Ste' ? 'badge-ste' : exp.owner === 'Rafa' ? 'badge-rafa' : 'badge-dividido';
+                    const instBadge = (cat.id === 'emprestimos' && exp.instCurrent && exp.instTotal)
+                      ? `<span class="ml-1.5 inline-block text-xs px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums">Parcela ${exp.instCurrent} de ${exp.instTotal}</span>`
+                      : '';
+                    return `
+                      <tr class="${rowClass} hover:bg-[var(--background)] transition-colors">
+                        <td class="py-2.5 pl-4 pr-2">
+                          <input type="checkbox" ${isPaid ? 'checked' : ''} data-toggle-paid="${exp.id}"
+                            aria-label="Marcar ${escapeHtml(exp.name)} como pago"
+                            class="w-4 h-4 accent-[var(--success)] cursor-pointer rounded" />
+                        </td>
+                        <td class="py-2.5 px-2">
+                          <div class="font-medium ${isPaid ? 'line-through opacity-75' : ''}">
+                            ${escapeHtml(exp.name)}${instBadge}
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-2 tabular-nums text-xs text-[var(--muted-foreground)]">
+                          Dia ${String(exp.dueDay).padStart(2, '0')} / ${mShort}
+                        </td>
+                        <td class="py-2.5 px-2">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="${ownerClass} text-xs font-semibold px-2 py-0.5 rounded-full">${exp.owner}</span>
+                            ${exp.bank ? `<span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(exp.bank)}</span>` : ''}
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-2">
+                          <button type="button" data-cycle-status="${exp.id}" title="Clique para alternar status"
+                            class="${statusClass} border text-xs font-semibold px-2.5 py-0.5 rounded-full cursor-pointer transition hover:opacity-80">
+                            ${statusLabel}
+                          </button>
+                        </td>
+                        <td class="py-2.5 px-2 text-right">
+                          <input type="number" step="0.01" min="0" value="${Number(exp.amount).toFixed(2)}"
+                            data-inline-amount="${exp.id}" aria-label="Valor de ${escapeHtml(exp.name)}"
+                            class="w-28 text-right bg-transparent hover:bg-[var(--background)] focus:bg-[var(--background)] border border-transparent focus:border-[var(--primary)] rounded px-1.5 py-0.5 font-semibold tabular-nums focus:outline-none" />
+                        </td>
+                        <td class="py-2.5 pl-2 pr-4 text-right whitespace-nowrap">
+                          <button type="button" data-edit-exp="${exp.id}" title="Editar"
+                            class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-1 cursor-pointer">Editar</button>
+                          <button type="button" data-delete-exp="${exp.id}" title="Excluir"
+                            class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] px-1 py-1 cursor-pointer">&#10005;</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+        return `
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">${cat.title}</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">${cat.subtitle}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="text-right">
+                  <div class="text-xs text-[var(--muted-foreground)]">${isFiltered ? 'Filtrado / Total' : 'Subtotal'}</div>
+                  <div class="text-sm font-bold tabular-nums">
+                    ${isFiltered ? `${formatBRL(visibleSubtotal)} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ ${formatBRL(subtotal)}</span>` : formatBRL(subtotal)}
+                  </div>
+                </div>
+                <button type="button" data-add-cat="${cat.id}"
+                  class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:opacity-80 transition cursor-pointer">
+                  + Adicionar
+                </button>
+              </div>
+            </div>
+            ${rowsHtml}
+          </section>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Modal helpers
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function toggleLoanFields() {
+      const cat = document.getElementById('exp-category').value;
+      const box = document.getElementById('exp-loan-fields');
+      if (cat === 'emprestimos') {
+        box.classList.remove('hidden');
+        box.classList.add('grid');
+      } else {
+        box.classList.add('hidden');
+        box.classList.remove('grid');
+      }
+    }
+
+    function openExpenseModal(expense = null, defaultCategory = 'cartoes') {
+      document.getElementById('modal-expense-title').textContent = expense ? 'Editar Despesa' : 'Nova Despesa';
+      document.getElementById('exp-id').value = expense ? expense.id : '';
+      document.getElementById('exp-name').value = expense ? expense.name : '';
+      document.getElementById('exp-category').value = expense ? expense.category : defaultCategory;
+      document.getElementById('exp-amount').value = expense ? Number(expense.amount).toFixed(2) : '';
+      document.getElementById('exp-due-day').value = expense ? expense.dueDay : 10;
+      document.getElementById('exp-owner').value = expense ? expense.owner : 'Dividido';
+      document.getElementById('exp-bank').value = expense ? (expense.bank || '') : '';
+      document.getElementById('exp-status').value = expense ? expense.status : 'pending';
+      document.getElementById('exp-inst-current').value = expense && expense.instCurrent ? expense.instCurrent : 1;
+      document.getElementById('exp-inst-total').value = expense && expense.instTotal ? expense.instTotal : 12;
+      toggleLoanFields();
+      openModal('modal-expense');
+      document.getElementById('exp-name').focus();
+    }
+
+    // Event Listeners
+    document.getElementById('btn-prev-month').addEventListener('click', () => {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderAll();
+    });
+
+    document.getElementById('btn-next-month').addEventListener('click', () => {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderAll();
+    });
+
+    document.getElementById('select-month').addEventListener('change', (e) => {
+      currentMonth = Number(e.target.value);
+      renderAll();
+    });
+
+    document.getElementById('select-year').addEventListener('change', (e) => {
+      currentYear = Number(e.target.value);
+      renderAll();
+    });
+
+    document.getElementById('input-salary-ste').addEventListener('input', (e) => {
+      const data = getMonthData();
+      data.salarySte = parseFloat(e.target.value) || 0;
+      saveState();
+      renderSummaries(data);
+    });
+
+    document.getElementById('input-salary-rafa').addEventListener('input', (e) => {
+      const data = getMonthData();
+      data.salaryRafa = parseFloat(e.target.value) || 0;
+      saveState();
+      renderSummaries(data);
+    });
+
+    document.getElementById('btn-add-expense-top').addEventListener('click', () => openExpenseModal(null, 'cartoes'));
+
+    document.getElementById('btn-add-extra-income').addEventListener('click', () => {
+      document.getElementById('form-income').reset();
+      openModal('modal-income');
+      document.getElementById('inc-desc').focus();
+    });
+
+    document.getElementById('form-income').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = getMonthData();
+      data.extraIncomes.push({
+        id: uid(),
+        desc: document.getElementById('inc-desc').value.trim(),
+        amount: parseFloat(document.getElementById('inc-amount').value) || 0,
+        owner: document.getElementById('inc-owner').value
+      });
+      saveState();
+      closeModal('modal-income');
+      renderAll();
+      showToast('Entrada extra adicionada!');
+    });
+
+    document.getElementById('extra-incomes-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete-income]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-delete-income');
+      const data = getMonthData();
+      data.extraIncomes = data.extraIncomes.filter(i => i.id !== id);
+      saveState();
+      renderAll();
+      showToast('Entrada extra removida.');
+    });
+
+    document.getElementById('exp-category').addEventListener('change', toggleLoanFields);
+
+    document.getElementById('form-expense').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = getMonthData();
+      const id = document.getElementById('exp-id').value;
+      const cat = document.getElementById('exp-category').value;
+      const payload = {
+        id: id || uid(),
+        name: document.getElementById('exp-name').value.trim(),
+        category: cat,
+        amount: parseFloat(document.getElementById('exp-amount').value) || 0,
+        dueDay: Math.min(31, Math.max(1, parseInt(document.getElementById('exp-due-day').value, 10) || 1)),
+        owner: document.getElementById('exp-owner').value,
+        bank: document.getElementById('exp-bank').value.trim(),
+        status: document.getElementById('exp-status').value
+      };
+      if (cat === 'emprestimos') {
+        payload.instCurrent = parseInt(document.getElementById('exp-inst-current').value, 10) || 1;
+        payload.instTotal = parseInt(document.getElementById('exp-inst-total').value, 10) || 1;
+      }
+
+      if (id) {
+        const idx = data.expenses.findIndex(x => x.id === id);
+        if (idx >= 0) data.expenses[idx] = payload;
+        showToast('Despesa atualizada!');
+      } else {
+        data.expenses.push(payload);
+        showToast('Despesa adicionada!');
+      }
+      saveState();
+      closeModal('modal-expense');
+      renderAll();
+    });
+
+    // Delegated actions on categories container
+    const catContainer = document.getElementById('categories-container');
+
+    catContainer.addEventListener('click', (e) => {
+      const addBtn = e.target.closest('[data-add-cat]');
+      if (addBtn) {
+        openExpenseModal(null, addBtn.getAttribute('data-add-cat'));
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit-exp]');
+      if (editBtn) {
+        const id = editBtn.getAttribute('data-edit-exp');
+        const exp = getMonthData().expenses.find(x => x.id === id);
+        if (exp) openExpenseModal(exp);
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-delete-exp]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-delete-exp');
+        const data = getMonthData();
+        data.expenses = data.expenses.filter(x => x.id !== id);
+        saveState();
+        renderAll();
+        showToast('Despesa excluída.');
+        return;
+      }
+
+      const cycleBtn = e.target.closest('[data-cycle-status]');
+      if (cycleBtn) {
+        const id = cycleBtn.getAttribute('data-cycle-status');
+        const data = getMonthData();
+        const exp = data.expenses.find(x => x.id === id);
+        if (!exp) return;
+        const cur = getEffectiveStatus(exp);
+        if (cur === 'pending') exp.status = 'paid';
+        else if (cur === 'paid') exp.status = 'overdue';
+        else exp.status = 'pending';
+        saveState();
+        renderAll();
+      }
+    });
+
+    catContainer.addEventListener('change', (e) => {
+      const chk = e.target.closest('[data-toggle-paid]');
+      if (chk) {
+        const id = chk.getAttribute('data-toggle-paid');
+        const data = getMonthData();
+        const exp = data.expenses.find(x => x.id === id);
+        if (!exp) return;
+        exp.status = chk.checked ? 'paid' : 'pending';
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const amtInput = e.target.closest('[data-inline-amount]');
+      if (amtInput) {
+        const id = amtInput.getAttribute('data-inline-amount');
+        const data = getMonthData();
+        const exp = data.expenses.find(x => x.id === id);
+        if (!exp) return;
+        exp.amount = parseFloat(amtInput.value) || 0;
+        saveState();
+        renderAll();
+      }
+    });
+
+    // Filters
+    document.getElementById('filter-search').addEventListener('input', (e) => {
+      filters.search = e.target.value;
+      renderAll();
+    });
+    document.getElementById('filter-status').addEventListener('change', (e) => {
+      filters.status = e.target.value;
+      renderAll();
+    });
+    document.getElementById('filter-owner').addEventListener('change', (e) => {
+      filters.owner = e.target.value;
+      renderAll();
+    });
+    document.getElementById('sort-by').addEventListener('change', (e) => {
+      filters.sortBy = e.target.value;
+      renderAll();
+    });
+    document.getElementById('btn-clear-filters').addEventListener('click', () => {
+      filters.search = '';
+      filters.status = 'all';
+      filters.owner = 'all';
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-status').value = 'all';
+      document.getElementById('filter-owner').value = 'all';
+      renderAll();
+    });
+
+    // Rollover (Gerar próximo mês)
+    function getNextMonthYM() {
+      let ny = currentYear, nm = currentMonth + 1;
+      if (nm > 11) { nm = 0; ny++; }
+      return { year: ny, month: nm };
+    }
+
+    document.getElementById('btn-rollover').addEventListener('click', () => {
+      const next = getNextMonthYM();
+      const nextKey = monthKey(next.year, next.month);
+      document.getElementById('rollover-desc').textContent =
+        `Copiar contas de ${MONTHS[currentMonth]}/${currentYear} para ${MONTHS[next.month]}/${next.year}. Empréstimos na última parcela serão encerrados automaticamente.`;
+      const exists = state.months[nextKey] && state.months[nextKey].expenses.length > 0;
+      document.getElementById('rollover-warning').classList.toggle('hidden', !exists);
+      openModal('modal-rollover');
+    });
+
+    document.getElementById('btn-confirm-rollover').addEventListener('click', () => {
+      const src = getMonthData();
+      const next = getNextMonthYM();
+      const nextKey = monthKey(next.year, next.month);
+
+      const copySalaries = document.getElementById('opt-copy-salaries').checked;
+      const copyFixas = document.getElementById('opt-copy-fixas').checked;
+      const copyEmp = document.getElementById('opt-copy-emprestimos').checked;
+      const copyVol = document.getElementById('opt-copy-volateis').checked;
+      const copyCartoes = document.getElementById('opt-copy-cartoes').checked;
+      const volMode = document.querySelector('input[name="volatile-mode"]:checked').value;
+
+      const newExpenses = [];
+      let finishedLoans = 0;
+
+      src.expenses.forEach(exp => {
+        if (exp.category === 'fixas' && copyFixas) {
+          newExpenses.push({ ...exp, id: uid(), status: 'pending' });
+        } else if (exp.category === 'volateis' && copyVol) {
+          newExpenses.push({ ...exp, id: uid(), amount: volMode === 'zero' ? 0 : exp.amount, status: 'pending' });
+        } else if (exp.category === 'cartoes' && copyCartoes) {
+          newExpenses.push({ ...exp, id: uid(), amount: 0, status: 'pending' });
+        } else if (exp.category === 'emprestimos' && copyEmp) {
+          const cur = Number(exp.instCurrent) || 1;
+          const tot = Number(exp.instTotal) || 1;
+          if (cur < tot) {
+            newExpenses.push({ ...exp, id: uid(), instCurrent: cur + 1, status: 'pending' });
+          } else {
+            finishedLoans++;
+          }
+        }
+      });
+
+      state.months[nextKey] = {
+        salarySte: copySalaries ? src.salarySte : 0,
+        salaryRafa: copySalaries ? src.salaryRafa : 0,
+        extraIncomes: [],
+        expenses: newExpenses
+      };
+
+      currentYear = next.year;
+      currentMonth = next.month;
+      saveState();
+      closeModal('modal-rollover');
+      renderAll();
+
+      const msg = finishedLoans > 0
+        ? `${MONTHS[currentMonth]}/${currentYear} gerado! (${finishedLoans} empréstimo quitado)`
+        : `${MONTHS[currentMonth]}/${currentYear} gerado com sucesso!`;
+      showToast(msg);
+    });
+
+    // Export backup JSON
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `financas-ste-rafa-${monthKey(currentYear, currentMonth)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!');
+    });
+
+    // Import backup JSON
+    const importInput = document.getElementById('input-import-json');
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      importInput.value = '';
+      importInput.click();
+    });
+
+    importInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || typeof parsed !== 'object' || !parsed.months || typeof parsed.months !== 'object') {
+            throw new Error('Formato inválido');
+          }
+          const monthKeys = Object.keys(parsed.months);
+          if (!confirm(`Importar backup com ${monthKeys.length} mês(es)? Isso substituirá os dados atuais deste aparelho.`)) {
+            return;
+          }
+          state = parsed;
+          saveState();
+          renderAll();
+          showToast('Backup importado com sucesso!');
+        } catch (err) {
+          alert('Não foi possível importar: arquivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Reset demo data
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      if (!confirm('Restaurar os dados de exemplo para o mês atual?')) return;
+      const key = monthKey(currentYear, currentMonth);
+      state.months[key] = createDemoMonth(currentYear, currentMonth);
+      saveState();
+      renderAll();
+      showToast('Dados de exemplo restaurados.');
+    });
+
+    // Close modals
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeModal(backdrop.id);
+      });
+    });
+
+    // Standalone theme setup (applies only when opened outside host, e.g. GitHub Pages / iOS Safari)
+    function applyStandaloneThemeIfNeeded() {
+      const root = document.documentElement;
+      const hasHostTheme = getComputedStyle(root).getPropertyValue('--background').trim().length > 0;
+      if (hasHostTheme) return;
+      const applyPalette = (isDark) => {
+        const tokens = isDark ? {
+          '--background': '#0f172a',
+          '--card': '#1e293b',
+          '--border': '#334155',
+          '--foreground': '#f8fafc',
+          '--muted-foreground': '#94a3b8',
+          '--primary': '#38bdf8',
+          '--primary-foreground': '#0f172a',
+          '--success': '#22c55e',
+          '--error': '#ef4444',
+          '--warning': '#f59e0b',
+          '--chart-1': '#ec4899',
+          '--chart-2': '#38bdf8',
+          '--chart-3': '#a78bfa'
+        } : {
+          '--background': '#f8fafc',
+          '--card': '#ffffff',
+          '--border': '#e2e8f0',
+          '--foreground': '#0f172a',
+          '--muted-foreground': '#64748b',
+          '--primary': '#0f172a',
+          '--primary-foreground': '#ffffff',
+          '--success': '#16a34a',
+          '--error': '#dc2626',
+          '--warning': '#d97706',
+          '--chart-1': '#db2777',
+          '--chart-2': '#0284c7',
+          '--chart-3': '#7c3aed'
+        };
+        Object.entries(tokens).forEach(([k, v]) => root.style.setProperty(k, v));
+      };
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      applyPalette(mq.matches);
+      mq.addEventListener('change', (e) => applyPalette(e.matches));
+    }
+
+    // Init
+    applyStandaloneThemeIfNeeded();
+    loadState();
+    initMonthSelectors();
+    renderAll();
+  </script>
+</body>
+</html>
