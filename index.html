@@ -95,6 +95,16 @@
           class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-semibold hover:bg-[var(--card)] transition cursor-pointer">
           + Nova Despesa
         </button>
+
+        <button id="btn-open-parser" type="button"
+          class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-semibold hover:bg-[var(--card)] transition cursor-pointer">
+          Leitor Rápido
+        </button>
+
+        <button id="btn-open-integrations" type="button"
+          class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-semibold hover:bg-[var(--card)] transition cursor-pointer">
+          Integrações
+        </button>
       </div>
     </header>
 
@@ -280,6 +290,149 @@
       </div>
     </section>
 
+    <!-- Limites (Crédito vs. Débito) & Reserva / Dinheiro Guardado -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Limites Mensais -->
+      <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Limites Mensais (Crédito vs. Débito)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Alertas automáticos ao atingir 80% e 100% do limite</p>
+          </div>
+          <button id="btn-enable-push" type="button"
+            class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:opacity-80 cursor-pointer">
+            Ativar Alertas Push
+          </button>
+        </div>
+
+        <div id="limit-alerts-banner" class="hidden space-y-1.5"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Crédito -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold">Crédito (Cartões)</span>
+              <span id="limit-credit-pct" class="font-semibold tabular-nums">0%</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">Limite: R$</span>
+              <input id="input-limit-credit" type="number" step="50" min="0"
+                class="w-28 text-right bg-[var(--card)] border border-[var(--border)] rounded px-2 py-1 font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div class="w-full h-2 bg-[var(--card)] rounded-full overflow-hidden border border-[var(--border)]">
+              <div id="limit-credit-bar" class="h-full transition-all duration-300" style="width: 0%; background-color: var(--primary);"></div>
+            </div>
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+              <span id="limit-credit-used">Usado: R$ 0,00</span>
+              <span id="limit-credit-rem">Disp: R$ 0,00</span>
+            </div>
+          </div>
+
+          <!-- Débito -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold">Débito / Pix / À vista</span>
+              <span id="limit-debit-pct" class="font-semibold tabular-nums">0%</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">Limite: R$</span>
+              <input id="input-limit-debit" type="number" step="50" min="0"
+                class="w-28 text-right bg-[var(--card)] border border-[var(--border)] rounded px-2 py-1 font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div class="w-full h-2 bg-[var(--card)] rounded-full overflow-hidden border border-[var(--border)]">
+              <div id="limit-debit-bar" class="h-full transition-all duration-300" style="width: 0%; background-color: var(--primary);"></div>
+            </div>
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+              <span id="limit-debit-used">Usado: R$ 0,00</span>
+              <span id="limit-debit-rem">Disp: R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reserva / Dinheiro Guardado -->
+      <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between space-y-3">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Reserva / Dinheiro Guardado</h2>
+            <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">Separado</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Mantido fora do saldo corrente; opcional nas projeções</p>
+        </div>
+
+        <label class="block bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Valor guardado disponível</span>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span class="text-xs text-[var(--muted-foreground)]">R$</span>
+            <input id="input-reserve-amount" type="number" step="0.01" min="0"
+              class="w-full bg-transparent text-lg font-bold tabular-nums focus:outline-none" />
+          </div>
+        </label>
+
+        <label class="flex items-center justify-between gap-3 bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2.5 cursor-pointer text-xs">
+          <span>Usar como cobertura de emergência nas projeções</span>
+          <input id="toggle-reserve-coverage" type="checkbox" class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Acerto de Contas entre o Casal (Ste ↔ Rafa) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">Acerto de Contas (Ste &harr; Rafa)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Informe quanto cada um tem em conta hoje para projetar o fechamento após pagar as pendências</p>
+        </div>
+        <div id="settlement-result-badge" class="text-xs font-semibold px-3 py-1.5 rounded-lg border">
+          Tudo equilibrado
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Ste -->
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold">Saldo Atual — Stephanie</span>
+            <div class="flex items-center gap-1">
+              <span class="text-xs text-[var(--muted-foreground)]">R$</span>
+              <input id="input-current-ste" type="number" step="0.01"
+                class="w-28 text-right bg-[var(--card)] border border-[var(--border)] rounded px-2 py-1 text-xs font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span class="text-[var(--muted-foreground)]">Contas pendentes (não OK):</span>
+            <span id="settle-ste-pending" class="font-medium tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex justify-between text-xs pt-1.5 border-t border-[var(--border)]">
+            <span class="font-semibold">Saldo projetado após contas:</span>
+            <span id="settle-ste-proj" class="font-bold tabular-nums">R$ 0,00</span>
+          </div>
+        </div>
+
+        <!-- Rafa -->
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold">Saldo Atual — Rafael</span>
+            <div class="flex items-center gap-1">
+              <span class="text-xs text-[var(--muted-foreground)]">R$</span>
+              <input id="input-current-rafa" type="number" step="0.01"
+                class="w-28 text-right bg-[var(--card)] border border-[var(--border)] rounded px-2 py-1 text-xs font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span class="text-[var(--muted-foreground)]">Contas pendentes (não OK):</span>
+            <span id="settle-rafa-pending" class="font-medium tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex justify-between text-xs pt-1.5 border-t border-[var(--border)]">
+            <span class="font-semibold">Saldo projetado após contas:</span>
+            <span id="settle-rafa-proj" class="font-bold tabular-nums">R$ 0,00</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="settlement-detail" class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] border border-[var(--border)] rounded-lg px-3.5 py-2.5"></div>
+    </section>
+
     <!-- Filters & Sorting Bar -->
     <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -367,6 +520,7 @@
               <option value="fixas">2. Contas Fixas</option>
               <option value="emprestimos">3. Empréstimos</option>
               <option value="volateis">4. Fixas Voláteis</option>
+              <option value="debito">5. Débito / Pix / À vista</option>
             </select>
           </label>
 
@@ -543,6 +697,140 @@
     </div>
   </div>
 
+  <!-- Modal: Leitor Inteligente de Notificações -->
+  <div id="modal-parser" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold">Leitor Inteligente de Gastos</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Cole o texto da notificação do banco ou SMS para classificar automaticamente</p>
+        </div>
+        <button type="button" data-close-modal="modal-parser" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">&#10005;</button>
+      </div>
+
+      <div class="space-y-2">
+        <textarea id="parser-input" rows="3" placeholder="Ex: Compra aprovada no crédito Nubank R$ 149,90 em Supermercado Extra em 2x&#10;Ex: Pix enviado de R$ 85,00 para Padaria Central"
+          class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none focus:border-[var(--primary)]"></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-sample-notif="Compra aprovada no crédito Nubank no valor de R$ 189,90 em Farmácia Drogasil em 3x"
+            class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Testar Crédito
+          </button>
+          <button type="button" data-sample-notif="Pix enviado de R$ 74,50 para Padaria Pão Quente via Itaú"
+            class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Testar Pix/Débito
+          </button>
+          <select id="parser-owner" class="ml-auto px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+            <option value="Dividido">Conta: Dividido</option>
+            <option value="Ste">Conta: Ste</option>
+            <option value="Rafa">Conta: Rafa</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="parser-preview" class="hidden bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2 text-xs"></div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <button type="button" data-close-modal="modal-parser"
+          class="px-3.5 py-2 rounded-lg border border-[var(--border)] text-xs font-medium cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-confirm-parser" type="button" disabled
+          class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer">
+          Confirmar Lançamento
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configurações & Integrações (Webhook iOS / Android) -->
+  <div id="modal-integrations" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold">Integrações — iOS Atalhos &amp; Android MacroDroid</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Receba gastos automaticamente via Webhook ou URL direta</p>
+        </div>
+        <button type="button" data-close-modal="modal-integrations" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">&#10005;</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+          <div class="font-semibold">1. URL do Endpoint / Webhook</div>
+          <div class="flex items-center gap-2">
+            <input id="webhook-url-display" type="text" readonly
+              class="flex-1 px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-xs" />
+            <button id="btn-copy-webhook-url" type="button"
+              class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-semibold cursor-pointer">Copiar</button>
+          </div>
+          <div class="font-semibold pt-1">2. Token de Segurança (Header <code class="font-mono">Authorization: Bearer &lt;TOKEN&gt;</code> ou <code class="font-mono">x-webhook-key</code>)</div>
+          <div class="flex items-center gap-2">
+            <input id="webhook-token-display" type="text" readonly
+              class="flex-1 px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-xs" />
+            <button id="btn-copy-token" type="button"
+              class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-semibold cursor-pointer">Copiar</button>
+            <button id="btn-regen-token" type="button"
+              class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-semibold cursor-pointer">Gerar novo</button>
+          </div>
+        </div>
+
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">3. Testar Payload Webhook (POST /api/webhooks/expense)</span>
+            <button id="btn-simulate-webhook" type="button"
+              class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">
+              Simular Envio Agora
+            </button>
+          </div>
+          <pre id="webhook-payload-preview" class="p-2.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-xs overflow-x-auto"></pre>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-1.5">
+            <div class="font-semibold">Guia Rápido — iPhone (Atalhos / iOS)</div>
+            <ol class="list-decimal list-inside space-y-1 text-[var(--muted-foreground)]">
+              <li>Abra o app <strong>Atalhos</strong> &rarr; aba <strong>Automação</strong> &rarr; <strong>+</strong>.</li>
+              <li>Escolha <strong>Transação (Carteira / Apple Pay)</strong> ou crie um atalho manual para colar/ditar o gasto.</li>
+              <li>Adicione a ação <strong>Obter Conteúdo do URL</strong> (ou <strong>Abrir URLs</strong> com <code class="font-mono">?webhook_token=SEU_TOKEN&amp;text=TEXTO</code>).</li>
+              <li>Em Método escolha <strong>POST</strong>, Cabeçalho <code class="font-mono">x-webhook-key</code> com seu Token e corpo JSON com <code class="font-mono">text</code>, <code class="font-mono">source: "ios_shortcuts"</code> e <code class="font-mono">timestamp</code>.</li>
+            </ol>
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-1.5">
+            <div class="font-semibold">Guia Rápido — Android (MacroDroid / Tasker)</div>
+            <ol class="list-decimal list-inside space-y-1 text-[var(--muted-foreground)]">
+              <li>Crie uma Macro com gatilho <strong>Notificação Recebida</strong> dos apps de banco (Nubank, Itaú, etc.).</li>
+              <li>Adicione a ação <strong>Requisição HTTP (POST)</strong> para a URL do Webhook.</li>
+              <li>Adicione o cabeçalho <code class="font-mono">Authorization: Bearer SEU_TOKEN</code>.</li>
+              <li>No corpo JSON envie <code class="font-mono">{"text": "{not_title} {not_text}", "source": "android_macrodroid", "timestamp": "{year}-{month_digit}-{dayofmonth}T{hour}:{minute}:00Z"}</code>.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Visualizar Comprovante -->
+  <div id="modal-receipt" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-receipt-title" class="text-base font-semibold">Comprovante</h3>
+        <button type="button" data-close-modal="modal-receipt" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">&#10005;</button>
+      </div>
+      <div id="receipt-ocr-info" class="hidden text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-1"></div>
+      <div id="receipt-preview-box" class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 flex items-center justify-center min-h-[200px]"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+        <button id="btn-remove-receipt" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--error)] font-semibold cursor-pointer">
+          Remover Comprovante
+        </button>
+        <button type="button" data-close-modal="modal-receipt" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <input id="input-receipt-upload" type="file" accept="image/*,application/pdf" class="hidden" />
+
   <!-- Toast -->
   <div id="toast" class="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
@@ -553,10 +841,11 @@
       'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
     ];
     const CATEGORIES = [
-      { id: 'cartoes', title: '1. Cartões de Crédito', subtitle: 'Faturas mensais dos cartões' },
-      { id: 'fixas', title: '2. Contas Fixas', subtitle: 'Despesas recorrentes de valor fixo' },
+      { id: 'cartoes', title: '1. Cartões de Crédito', subtitle: 'Faturas mensais dos cartões (abate do Limite de Crédito)' },
+      { id: 'fixas', title: '2. Contas Fixas', subtitle: 'Despesas recorrentes (IPTU: Mai–Out • IPVA: Jan–Ago)' },
       { id: 'emprestimos', title: '3. Empréstimos', subtitle: 'Financiamentos com controle de parcelas' },
-      { id: 'volateis', title: '4. Fixas Voláteis', subtitle: 'Contas recorrentes que variam todo mês' }
+      { id: 'volateis', title: '4. Fixas Voláteis', subtitle: 'Contas recorrentes que variam todo mês' },
+      { id: 'debito', title: '5. Débito / Pix / À vista', subtitle: 'Saídas diretas de conta corrente (abate do Limite de Débito)' }
     ];
 
     const today = new Date();
@@ -765,6 +1054,7 @@
       let paidCount = 0, pendingCount = 0, overdueCount = 0;
 
       data.expenses.forEach(exp => {
+        if (!isExpenseActiveInMonth(exp, currentMonth)) return;
         const v = Number(exp.amount) || 0;
         const st = getEffectiveStatus(exp);
         totalExpense += v;
@@ -871,8 +1161,8 @@
       container.innerHTML = CATEGORIES.map(cat => {
         const allInCat = data.expenses.filter(e => e.category === cat.id);
         const visible = filterAndSortExpenses(allInCat);
-        const subtotal = allInCat.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-        const visibleSubtotal = visible.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+        const subtotal = allInCat.reduce((acc, e) => acc + (isExpenseActiveInMonth(e, currentMonth) ? (Number(e.amount) || 0) : 0), 0);
+        const visibleSubtotal = visible.reduce((acc, e) => acc + (isExpenseActiveInMonth(e, currentMonth) ? (Number(e.amount) || 0) : 0), 0);
         const isFiltered = visible.length !== allInCat.length;
 
         const rowsHtml = visible.length === 0
@@ -881,7 +1171,7 @@
              </div>`
           : `
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[680px]">
+              <table class="w-full text-left border-collapse min-w-[760px]">
                 <thead>
                   <tr class="border-b border-[var(--border)] text-xs text-[var(--muted-foreground)] bg-[var(--background)]">
                     <th class="py-2.5 pl-4 pr-2 w-10 font-medium">OK</th>
@@ -889,26 +1179,31 @@
                     <th class="py-2.5 px-2 font-medium w-28">Vencimento</th>
                     <th class="py-2.5 px-2 font-medium w-40">Responsável / Banco</th>
                     <th class="py-2.5 px-2 font-medium w-32">Status</th>
-                    <th class="py-2.5 px-2 font-medium text-right w-36">Valor (R$)</th>
-                    <th class="py-2.5 pl-2 pr-4 font-medium text-right w-24">Ações</th>
+                    <th class="py-2.5 px-2 font-medium text-right w-32">Valor (R$)</th>
+                    <th class="py-2.5 pl-2 pr-4 font-medium text-right w-40">Comprovante / Ações</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[var(--border)] text-xs sm:text-sm">
                   ${visible.map(exp => {
-                    const effStatus = getEffectiveStatus(exp);
+                    const active = isExpenseActiveInMonth(exp, currentMonth);
+                    const effStatus = active ? getEffectiveStatus(exp) : 'inactive';
                     const isPaid = effStatus === 'paid';
                     const isOverdue = effStatus === 'overdue';
-                    const rowClass = isPaid ? 'row-paid' : isOverdue ? 'row-overdue' : '';
-                    const statusClass = isPaid ? 'status-paid' : isOverdue ? 'status-overdue' : 'status-pending';
-                    const statusLabel = isPaid ? 'OK / Pago' : isOverdue ? 'Atrasado' : 'Pendente';
+                    const rowClass = !active ? 'opacity-55' : isPaid ? 'row-paid' : isOverdue ? 'row-overdue' : '';
+                    const statusClass = !active ? 'status-pending' : isPaid ? 'status-paid' : isOverdue ? 'status-overdue' : 'status-pending';
+                    const statusLabel = !active ? 'Inativo (sazonal)' : isPaid ? 'OK / Pago' : isOverdue ? 'Atrasado' : 'Pendente';
                     const ownerClass = exp.owner === 'Ste' ? 'badge-ste' : exp.owner === 'Rafa' ? 'badge-rafa' : 'badge-dividido';
                     const instBadge = (cat.id === 'emprestimos' && exp.instCurrent && exp.instTotal)
                       ? `<span class="ml-1.5 inline-block text-xs px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] tabular-nums">Parcela ${exp.instCurrent} de ${exp.instTotal}</span>`
                       : '';
+                    const hasReceipt = Boolean(exp.receipt && exp.receipt.dataUrl);
+                    const receiptBtn = hasReceipt
+                      ? `<button type="button" data-view-receipt="${exp.id}" title="Ver comprovante anexado" class="text-xs px-1.5 py-0.5 rounded border status-paid font-semibold cursor-pointer">Ver &#128206;</button>`
+                      : `<button type="button" data-upload-receipt="${exp.id}" title="Subir comprovante (marca OK automaticamente)" class="text-xs px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Comprov.</button>`;
                     return `
                       <tr class="${rowClass} hover:bg-[var(--background)] transition-colors">
                         <td class="py-2.5 pl-4 pr-2">
-                          <input type="checkbox" ${isPaid ? 'checked' : ''} data-toggle-paid="${exp.id}"
+                          <input type="checkbox" ${isPaid ? 'checked' : ''} ${!active ? 'disabled' : ''} data-toggle-paid="${exp.id}"
                             aria-label="Marcar ${escapeHtml(exp.name)} como pago"
                             class="w-4 h-4 accent-[var(--success)] cursor-pointer rounded" />
                         </td>
@@ -927,19 +1222,20 @@
                           </div>
                         </td>
                         <td class="py-2.5 px-2">
-                          <button type="button" data-cycle-status="${exp.id}" title="Clique para alternar status"
+                          <button type="button" ${!active ? 'disabled' : ''} data-cycle-status="${exp.id}" title="Clique para alternar status"
                             class="${statusClass} border text-xs font-semibold px-2.5 py-0.5 rounded-full cursor-pointer transition hover:opacity-80">
                             ${statusLabel}
                           </button>
                         </td>
                         <td class="py-2.5 px-2 text-right">
-                          <input type="number" step="0.01" min="0" value="${Number(exp.amount).toFixed(2)}"
-                            data-inline-amount="${exp.id}" aria-label="Valor de ${escapeHtml(exp.name)}"
-                            class="w-28 text-right bg-transparent hover:bg-[var(--background)] focus:bg-[var(--background)] border border-transparent focus:border-[var(--primary)] rounded px-1.5 py-0.5 font-semibold tabular-nums focus:outline-none" />
+                          <input type="number" step="0.01" min="0" value="${(active ? Number(exp.amount) : 0).toFixed(2)}"
+                            ${!active ? 'disabled' : ''} data-inline-amount="${exp.id}" aria-label="Valor de ${escapeHtml(exp.name)}"
+                            class="w-24 text-right bg-transparent hover:bg-[var(--background)] focus:bg-[var(--background)] border border-transparent focus:border-[var(--primary)] rounded px-1.5 py-0.5 font-semibold tabular-nums focus:outline-none" />
                         </td>
-                        <td class="py-2.5 pl-2 pr-4 text-right whitespace-nowrap">
+                        <td class="py-2.5 pl-2 pr-4 text-right whitespace-nowrap space-x-1">
+                          ${receiptBtn}
                           <button type="button" data-edit-exp="${exp.id}" title="Editar"
-                            class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-1 cursor-pointer">Editar</button>
+                            class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1 py-1 cursor-pointer">Editar</button>
                           <button type="button" data-delete-exp="${exp.id}" title="Excluir"
                             class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] px-1 py-1 cursor-pointer">&#10005;</button>
                         </td>
@@ -1403,10 +1699,500 @@
       mq.addEventListener('change', (e) => applyPalette(e.matches));
     }
 
+    // === SAZONALIDADE (IPTU: Mai-Out | IPVA: Jan-Ago) ===
+    function isExpenseActiveInMonth(exp, month) {
+      const name = String(exp.name || '').toLowerCase();
+      if (name.includes('iptu')) return month >= 4 && month <= 9; // Maio (4) a Outubro (9)
+      if (name.includes('ipva')) return month >= 0 && month <= 7; // Janeiro (0) a Agosto (7)
+      return true;
+    }
+
+    // === CONFIGURAÇÕES GLOBAIS (Limites, Reserva, Webhook Token) ===
+    function ensureSettings() {
+      if (!state.settings) {
+        state.settings = {
+          limitCredit: 5000,
+          limitDebit: 3000,
+          reserveAmount: 10000,
+          useReserveCoverage: false,
+          webhookToken: 'sr_' + Math.random().toString(36).slice(2, 14)
+        };
+      }
+      if (!state.settings.webhookToken) {
+        state.settings.webhookToken = 'sr_' + Math.random().toString(36).slice(2, 14);
+      }
+      return state.settings;
+    }
+
+    let lastNotifiedFlags = {};
+    function maybeSendPush(key, title, body) {
+      if (lastNotifiedFlags[key]) return;
+      lastNotifiedFlags[key] = true;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body }); } catch (e) {}
+      }
+    }
+
+    function renderLimits(data) {
+      const cfg = ensureSettings();
+      const cIn = document.getElementById('input-limit-credit');
+      const dIn = document.getElementById('input-limit-debit');
+      if (document.activeElement !== cIn) cIn.value = cfg.limitCredit || '';
+      if (document.activeElement !== dIn) dIn.value = cfg.limitDebit || '';
+
+      let creditUsed = 0, debitUsed = 0;
+      data.expenses.forEach(exp => {
+        if (!isExpenseActiveInMonth(exp, currentMonth)) return;
+        const v = Number(exp.amount) || 0;
+        if (exp.category === 'cartoes') creditUsed += v;
+        else if (exp.category === 'debito') debitUsed += v;
+      });
+
+      const cLim = Number(cfg.limitCredit) || 0;
+      const dLim = Number(cfg.limitDebit) || 0;
+      const cPct = cLim > 0 ? Math.round((creditUsed / cLim) * 100) : 0;
+      const dPct = dLim > 0 ? Math.round((debitUsed / dLim) * 100) : 0;
+
+      const colorFor = (p) => p >= 100 ? 'var(--error)' : p >= 80 ? 'var(--warning)' : 'var(--primary)';
+
+      document.getElementById('limit-credit-pct').textContent = `${cPct}%`;
+      document.getElementById('limit-credit-bar').style.width = `${Math.min(100, cPct)}%`;
+      document.getElementById('limit-credit-bar').style.backgroundColor = colorFor(cPct);
+      document.getElementById('limit-credit-used').textContent = `Usado: ${formatBRL(creditUsed)}`;
+      document.getElementById('limit-credit-rem').textContent = `Disp: ${formatBRL(cLim - creditUsed)}`;
+
+      document.getElementById('limit-debit-pct').textContent = `${dPct}%`;
+      document.getElementById('limit-debit-bar').style.width = `${Math.min(100, dPct)}%`;
+      document.getElementById('limit-debit-bar').style.backgroundColor = colorFor(dPct);
+      document.getElementById('limit-debit-used').textContent = `Usado: ${formatBRL(debitUsed)}`;
+      document.getElementById('limit-debit-rem').textContent = `Disp: ${formatBRL(dLim - debitUsed)}`;
+
+      const alerts = [];
+      const mk = monthKey(currentYear, currentMonth);
+      if (cLim > 0 && cPct >= 100) {
+        alerts.push(`Limite de Crédito atingiu ${cPct}% (${formatBRL(creditUsed)} / ${formatBRL(cLim)})!`);
+        maybeSendPush(`${mk}-c-100`, 'Limite de Crédito Atingido!', `Você atingiu ${cPct}% do limite mensal de crédito.`);
+      } else if (cLim > 0 && cPct >= 80) {
+        alerts.push(`Atenção: Crédito em ${cPct}% do limite mensal.`);
+        maybeSendPush(`${mk}-c-80`, 'Alerta de Limite (80%)', `Crédito já está em ${cPct}% do limite.`);
+      }
+      if (dLim > 0 && dPct >= 100) {
+        alerts.push(`Limite de Débito/Pix atingiu ${dPct}% (${formatBRL(debitUsed)} / ${formatBRL(dLim)})!`);
+        maybeSendPush(`${mk}-d-100`, 'Limite de Débito Atingido!', `Você atingiu ${dPct}% do limite mensal de débito.`);
+      } else if (dLim > 0 && dPct >= 80) {
+        alerts.push(`Atenção: Débito/Pix em ${dPct}% do limite mensal.`);
+        maybeSendPush(`${mk}-d-80`, 'Alerta de Limite (80%)', `Débito/Pix já está em ${dPct}% do limite.`);
+      }
+
+      const banner = document.getElementById('limit-alerts-banner');
+      if (alerts.length) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = alerts.map(a => `<div class="text-xs px-3 py-2 rounded-lg border status-overdue font-medium">${escapeHtml(a)}</div>`).join('');
+      } else {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+      }
+    }
+
+    function renderReserve() {
+      const cfg = ensureSettings();
+      const rIn = document.getElementById('input-reserve-amount');
+      if (document.activeElement !== rIn) rIn.value = cfg.reserveAmount || '';
+      document.getElementById('toggle-reserve-coverage').checked = Boolean(cfg.useReserveCoverage);
+    }
+
+    function renderSettlement(data) {
+      const cfg = ensureSettings();
+      const steIn = document.getElementById('input-current-ste');
+      const rafaIn = document.getElementById('input-current-rafa');
+      if (document.activeElement !== steIn) steIn.value = data.currentBalanceSte ?? '';
+      if (document.activeElement !== rafaIn) rafaIn.value = data.currentBalanceRafa ?? '';
+
+      const curSte = Number(data.currentBalanceSte) || 0;
+      const curRafa = Number(data.currentBalanceRafa) || 0;
+
+      let pendSte = 0, pendRafa = 0;
+      data.expenses.forEach(exp => {
+        if (!isExpenseActiveInMonth(exp, currentMonth)) return;
+        if (getEffectiveStatus(exp) === 'paid') return;
+        const v = Number(exp.amount) || 0;
+        if (exp.owner === 'Ste') pendSte += v;
+        else if (exp.owner === 'Rafa') pendRafa += v;
+        else { pendSte += v / 2; pendRafa += v / 2; }
+      });
+
+      const projSte = curSte - pendSte;
+      const projRafa = curRafa - pendRafa;
+
+      document.getElementById('settle-ste-pending').textContent = formatBRL(pendSte);
+      document.getElementById('settle-rafa-pending').textContent = formatBRL(pendRafa);
+
+      const steProjEl = document.getElementById('settle-ste-proj');
+      steProjEl.textContent = formatBRL(projSte);
+      steProjEl.style.color = projSte >= 0 ? 'var(--success)' : 'var(--error)';
+
+      const rafaProjEl = document.getElementById('settle-rafa-proj');
+      rafaProjEl.textContent = formatBRL(projRafa);
+      rafaProjEl.style.color = projRafa >= 0 ? 'var(--success)' : 'var(--error)';
+
+      const badge = document.getElementById('settlement-result-badge');
+      const detail = document.getElementById('settlement-detail');
+      const reserve = cfg.useReserveCoverage ? (Number(cfg.reserveAmount) || 0) : 0;
+
+      let msg = 'Tudo equilibrado';
+      let badgeClass = 'status-paid';
+      let detailMsg = 'Ambos conseguem cobrir todas as contas pendentes com o saldo atual em conta.';
+
+      if (projSte < 0 && projRafa > 0) {
+        const needed = Math.abs(projSte);
+        const canSend = Math.min(needed, projRafa);
+        msg = `Rafa deve enviar ${formatBRL(canSend)} para Ste`;
+        badgeClass = 'status-pending';
+        const remainingDeficit = needed - canSend;
+        if (remainingDeficit > 0) {
+          detailMsg = cfg.useReserveCoverage && reserve >= remainingDeficit
+            ? `Após transferência de ${formatBRL(canSend)}, usar ${formatBRL(remainingDeficit)} do Dinheiro Guardado cobre o restante.`
+            : `Mesmo após transferência de ${formatBRL(canSend)}, ainda faltam ${formatBRL(remainingDeficit)}.`;
+          if (!cfg.useReserveCoverage || reserve < remainingDeficit) badgeClass = 'status-overdue';
+        } else {
+          detailMsg = `Transferindo ${formatBRL(canSend)}, Ste fecha zerada e Rafa ainda fica com ${formatBRL(projRafa - canSend)} livre.`;
+        }
+      } else if (projRafa < 0 && projSte > 0) {
+        const needed = Math.abs(projRafa);
+        const canSend = Math.min(needed, projSte);
+        msg = `Ste deve enviar ${formatBRL(canSend)} para Rafa`;
+        badgeClass = 'status-pending';
+        const remainingDeficit = needed - canSend;
+        if (remainingDeficit > 0) {
+          detailMsg = cfg.useReserveCoverage && reserve >= remainingDeficit
+            ? `Após transferência de ${formatBRL(canSend)}, usar ${formatBRL(remainingDeficit)} do Dinheiro Guardado cobre o restante.`
+            : `Mesmo após transferência de ${formatBRL(canSend)}, ainda faltam ${formatBRL(remainingDeficit)}.`;
+          if (!cfg.useReserveCoverage || reserve < remainingDeficit) badgeClass = 'status-overdue';
+        } else {
+          detailMsg = `Transferindo ${formatBRL(canSend)}, Rafa fecha zerado e Ste ainda fica com ${formatBRL(projSte - canSend)} livre.`;
+        }
+      } else if (projSte < 0 && projRafa < 0) {
+        const totalDeficit = Math.abs(projSte) + Math.abs(projRafa);
+        if (cfg.useReserveCoverage && reserve >= totalDeficit) {
+          msg = `Usar ${formatBRL(totalDeficit)} da Reserva`;
+          badgeClass = 'status-pending';
+          detailMsg = `Ambos ficam no negativo (Ste ${formatBRL(projSte)} / Rafa ${formatBRL(projRafa)}), mas o Dinheiro Guardado cobre 100% e sobram ${formatBRL(reserve - totalDeficit)}.`;
+        } else {
+          msg = `Déficit conjunto de ${formatBRL(totalDeficit)}`;
+          badgeClass = 'status-overdue';
+          detailMsg = `Faltam ${formatBRL(Math.abs(projSte))} para Ste e ${formatBRL(Math.abs(projRafa))} para Rafa.` +
+            (cfg.useReserveCoverage ? ` A reserva cobre apenas ${formatBRL(reserve)}.` : ' Ative a cobertura do Dinheiro Guardado se desejar usar a reserva.');
+        }
+      }
+
+      badge.textContent = msg;
+      badge.className = `text-xs font-semibold px-3 py-1.5 rounded-lg border ${badgeClass}`;
+      detail.textContent = detailMsg;
+    }
+
+    // === PARSER INTELIGENTE DE NOTIFICAÇÕES ===
+    function parseExpenseNotification(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return null;
+      const lower = text.toLowerCase();
+
+      // Valor (R$ 1.234,56 ou 123,45 ou 123.45)
+      const valMatch = text.match(/r\$\s*([\d.]+,\d{2}|\d+(?:[.,]\d{1,2})?)/i) || text.match(/(\d+[.,]\d{2})/);
+      let amount = 0;
+      if (valMatch) {
+        let numStr = valMatch[1];
+        if (numStr.includes(',')) numStr = numStr.replace(/\./g, '').replace(',', '.');
+        amount = parseFloat(numStr) || 0;
+      }
+
+      // Cartões / Bancos conhecidos
+      const cards = ['Azul', 'Noh', 'Uniclass', 'Nubank', 'Pan', 'Renner', 'Riachuelo', 'C&A', 'Itaú', 'Itau', 'Inter', 'Bradesco', 'Santander', 'C6'];
+      let detectedBank = '';
+      for (const c of cards) {
+        if (lower.includes(c.toLowerCase())) { detectedBank = c === 'Itau' ? 'Itaú' : c; break; }
+      }
+
+      // Parcelas (ex: 3x ou 3/9)
+      const instMatch = text.match(/(\d+)\s*x\b/i) || text.match(/(\d+)\s*\/\s*(\d+)/);
+      const installments = instMatch ? (instMatch[2] ? `${instMatch[1]}/${instMatch[2]}` : `${instMatch[1]}x`) : '';
+
+      // Classificação Crédito vs Débito
+      const isDebitHint = /(d[eé]bito|pix enviado|pix realizado|transfer[êe]ncia|conta corrente|saque|boleto pago)/i.test(text);
+      const isCreditHint = /(cr[eé]dito|fatura|parcela|\d+x\b)/i.test(text);
+      const isCredit = isDebitHint ? false : (isCreditHint || Boolean(detectedBank));
+
+      // Estabelecimento / Descrição
+      const placeMatch = text.match(/(?:em|no|na|para)\s+([A-Za-zÀ-ÿ0-9\s&.-]{2,35}?)(?:\s+em\s+\d+x|\s+via\s+|\s+no\s+valor|$)/i);
+      const merchant = placeMatch ? placeMatch[1].trim() : '';
+
+      const name = merchant
+        ? `${detectedBank ? detectedBank + ' — ' : ''}${merchant}${installments ? ' (' + installments + ')' : ''}`
+        : (detectedBank ? `${detectedBank} (${isCredit ? 'Crédito' : 'Débito'})` : (isCredit ? 'Compra no Crédito' : 'Gasto no Débito/Pix'));
+
+      return {
+        rawText: text,
+        amount,
+        type: isCredit ? 'credit' : 'debit',
+        category: isCredit ? 'cartoes' : 'debito',
+        bank: detectedBank,
+        name,
+        installments
+      };
+    }
+
+    function applyParsedExpense(parsed, owner = 'Dividido', source = 'manual') {
+      if (!parsed || parsed.amount <= 0) return false;
+      const data = getMonthData();
+      data.expenses.push({
+        id: uid(),
+        name: parsed.name,
+        category: parsed.category,
+        amount: parsed.amount,
+        dueDay: today.getDate(),
+        owner,
+        bank: parsed.bank,
+        status: parsed.type === 'debit' ? 'paid' : 'pending',
+        source
+      });
+      saveState();
+      renderAll();
+      return true;
+    }
+
+    // === WEBHOOK HANDLER (POST /api/webhooks/expense simulado + URL query intake) ===
+    function handleWebhookPayload(payload, token) {
+      const cfg = ensureSettings();
+      if (token !== cfg.webhookToken) {
+        showToast('Webhook recusado: token inválido.');
+        return { ok: false, error: 'unauthorized' };
+      }
+      const parsed = parseExpenseNotification(payload && payload.text);
+      if (!parsed || parsed.amount <= 0) {
+        showToast('Webhook: não foi possível identificar o valor.');
+        return { ok: false, error: 'invalid_text' };
+      }
+      applyParsedExpense(parsed, payload.owner || 'Dividido', payload.source || 'webhook');
+      showToast(`Webhook (${payload.source || 'auto'}): ${parsed.name} (${formatBRL(parsed.amount)}) salvo!`);
+      return { ok: true, parsed };
+    }
+
+    function checkUrlWebhookIntake() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('webhook_token');
+        const text = params.get('text');
+        if (token && text) {
+          handleWebhookPayload({ text, source: params.get('source') || 'ios_shortcuts', owner: params.get('owner') || 'Dividido', timestamp: new Date().toISOString() }, token);
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      } catch (e) {}
+    }
+
+    // === LISTENERS DOS NOVOS PAINÉIS ===
+    document.getElementById('input-limit-credit').addEventListener('input', (e) => {
+      ensureSettings().limitCredit = parseFloat(e.target.value) || 0;
+      saveState();
+      renderLimits(getMonthData());
+    });
+    document.getElementById('input-limit-debit').addEventListener('input', (e) => {
+      ensureSettings().limitDebit = parseFloat(e.target.value) || 0;
+      saveState();
+      renderLimits(getMonthData());
+    });
+    document.getElementById('btn-enable-push').addEventListener('click', async () => {
+      if (!('Notification' in window)) { showToast('Este navegador não suporta notificações push.'); return; }
+      const perm = await Notification.requestPermission();
+      showToast(perm === 'granted' ? 'Alertas push ativados!' : 'Permissão de notificação negada.');
+    });
+
+    document.getElementById('input-reserve-amount').addEventListener('input', (e) => {
+      ensureSettings().reserveAmount = parseFloat(e.target.value) || 0;
+      saveState();
+      renderSettlement(getMonthData());
+    });
+    document.getElementById('toggle-reserve-coverage').addEventListener('change', (e) => {
+      ensureSettings().useReserveCoverage = e.target.checked;
+      saveState();
+      renderSettlement(getMonthData());
+    });
+
+    document.getElementById('input-current-ste').addEventListener('input', (e) => {
+      const data = getMonthData();
+      data.currentBalanceSte = parseFloat(e.target.value) || 0;
+      saveState();
+      renderSettlement(data);
+    });
+    document.getElementById('input-current-rafa').addEventListener('input', (e) => {
+      const data = getMonthData();
+      data.currentBalanceRafa = parseFloat(e.target.value) || 0;
+      saveState();
+      renderSettlement(data);
+    });
+
+    // Parser modal
+    let currentParsed = null;
+    function updateParserPreview() {
+      const raw = document.getElementById('parser-input').value;
+      const box = document.getElementById('parser-preview');
+      const btn = document.getElementById('btn-confirm-parser');
+      currentParsed = parseExpenseNotification(raw);
+      if (!currentParsed || currentParsed.amount <= 0) {
+        box.classList.add('hidden');
+        btn.disabled = true;
+        return;
+      }
+      box.classList.remove('hidden');
+      btn.disabled = false;
+      box.innerHTML = `
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Classificação:</span><strong>${currentParsed.type === 'credit' ? 'Crédito (Cartões)' : 'Débito / Pix / À vista'}</strong></div>
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Descrição:</span><strong>${escapeHtml(currentParsed.name)}</strong></div>
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Valor detectado:</span><strong class="tabular-nums">${formatBRL(currentParsed.amount)}</strong></div>
+        ${currentParsed.bank ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Banco / Cartão:</span><strong>${escapeHtml(currentParsed.bank)}</strong></div>` : ''}
+      `;
+    }
+
+    document.getElementById('btn-open-parser').addEventListener('click', () => {
+      document.getElementById('parser-input').value = '';
+      updateParserPreview();
+      openModal('modal-parser');
+      document.getElementById('parser-input').focus();
+    });
+    document.getElementById('parser-input').addEventListener('input', updateParserPreview);
+    document.querySelectorAll('[data-sample-notif]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('parser-input').value = btn.getAttribute('data-sample-notif');
+        updateParserPreview();
+      });
+    });
+    document.getElementById('btn-confirm-parser').addEventListener('click', () => {
+      if (!currentParsed) return;
+      const owner = document.getElementById('parser-owner').value;
+      if (applyParsedExpense(currentParsed, owner, 'manual')) {
+        closeModal('modal-parser');
+        showToast(`Lançado: ${currentParsed.name} (${formatBRL(currentParsed.amount)})`);
+      }
+    });
+
+    // Integrations modal
+    function renderIntegrationsModal() {
+      const cfg = ensureSettings();
+      const base = window.location.origin && window.location.origin !== 'null' ? window.location.origin : 'https://SEU-DOMINIO';
+      document.getElementById('webhook-url-display').value = `${base}/api/webhooks/expense`;
+      document.getElementById('webhook-token-display').value = cfg.webhookToken;
+      document.getElementById('webhook-payload-preview').textContent = JSON.stringify({
+        text: 'Compra aprovada no crédito Nubank R$ 129,90 em Mercado Livre',
+        source: 'ios_shortcuts',
+        timestamp: new Date().toISOString()
+      }, null, 2);
+    }
+
+    document.getElementById('btn-open-integrations').addEventListener('click', () => {
+      renderIntegrationsModal();
+      openModal('modal-integrations');
+    });
+    document.getElementById('btn-copy-webhook-url').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('webhook-url-display').value);
+      showToast('URL copiada!');
+    });
+    document.getElementById('btn-copy-token').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('webhook-token-display').value);
+      showToast('Token copiado!');
+    });
+    document.getElementById('btn-regen-token').addEventListener('click', () => {
+      ensureSettings().webhookToken = 'sr_' + Math.random().toString(36).slice(2, 14);
+      saveState();
+      renderIntegrationsModal();
+      showToast('Novo token gerado!');
+    });
+    document.getElementById('btn-simulate-webhook').addEventListener('click', () => {
+      const cfg = ensureSettings();
+      const sample = JSON.parse(document.getElementById('webhook-payload-preview').textContent);
+      handleWebhookPayload(sample, cfg.webhookToken);
+    });
+
+    // === UPLOAD DE COMPROVANTE E BAIXA AUTOMÁTICA ("OK") ===
+    let pendingReceiptExpId = null;
+    let viewingReceiptExpId = null;
+    const receiptInput = document.getElementById('input-receipt-upload');
+
+    catContainer.addEventListener('click', (e) => {
+      const upBtn = e.target.closest('[data-upload-receipt]');
+      if (upBtn) {
+        pendingReceiptExpId = upBtn.getAttribute('data-upload-receipt');
+        receiptInput.value = '';
+        receiptInput.click();
+        return;
+      }
+      const viewBtn = e.target.closest('[data-view-receipt]');
+      if (viewBtn) {
+        viewingReceiptExpId = viewBtn.getAttribute('data-view-receipt');
+        const exp = getMonthData().expenses.find(x => x.id === viewingReceiptExpId);
+        if (!exp || !exp.receipt) return;
+        document.getElementById('modal-receipt-title').textContent = `Comprovante — ${exp.name}`;
+        const ocrBox = document.getElementById('receipt-ocr-info');
+        if (exp.receipt.ocrHint) {
+          ocrBox.classList.remove('hidden');
+          ocrBox.textContent = exp.receipt.ocrHint;
+        } else {
+          ocrBox.classList.add('hidden');
+        }
+        const preview = document.getElementById('receipt-preview-box');
+        if (exp.receipt.type && exp.receipt.type.includes('pdf')) {
+          preview.innerHTML = `<iframe src="${exp.receipt.dataUrl}" class="w-full h-80 rounded"></iframe>`;
+        } else {
+          preview.innerHTML = `<img src="${exp.receipt.dataUrl}" alt="Comprovante" class="max-h-96 rounded object-contain" />`;
+        }
+        openModal('modal-receipt');
+      }
+    });
+
+    receiptInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !pendingReceiptExpId) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const data = getMonthData();
+        const exp = data.expenses.find(x => x.id === pendingReceiptExpId);
+        if (!exp) return;
+        const parsedHint = parseExpenseNotification(file.name.replace(/[_-]/g, ' '));
+        const ocrHint = parsedHint && parsedHint.amount > 0
+          ? `Leitura do arquivo (${file.name}): valor sugerido ${formatBRL(parsedHint.amount)} • anexado em ${new Date().toLocaleDateString('pt-BR')}.`
+          : `Arquivo anexado: ${file.name} em ${new Date().toLocaleDateString('pt-BR')}.`;
+        exp.receipt = { name: file.name, type: file.type, dataUrl: String(reader.result || ''), ocrHint };
+        exp.status = 'paid'; // Baixa automática para OK / Pago
+        saveState();
+        renderAll();
+        showToast(`Comprovante anexado! "${exp.name}" marcado como OK / Pago.`);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-remove-receipt').addEventListener('click', () => {
+      if (!viewingReceiptExpId) return;
+      const exp = getMonthData().expenses.find(x => x.id === viewingReceiptExpId);
+      if (exp) delete exp.receipt;
+      saveState();
+      closeModal('modal-receipt');
+      renderAll();
+      showToast('Comprovante removido.');
+    });
+
+    // Hook novos painéis dentro do renderAll original
+    const _baseRenderAll = renderAll;
+    renderAll = function () {
+      _baseRenderAll();
+      const data = getMonthData();
+      renderLimits(data);
+      renderReserve();
+      renderSettlement(data);
+    };
+
     // Init
     applyStandaloneThemeIfNeeded();
     loadState();
+    ensureSettings();
     initMonthSelectors();
+    checkUrlWebhookIntake();
     renderAll();
   </script>
 </body>
